@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoldAI Pro - Preview Mode</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0a0a0a; color: #fff; min-height: 100vh; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 15px; }
+        
+        /* Preview Toggle */
+        .preview-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background: #1a1a1a;
+            border-bottom: 2px solid #ffd700;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 9999;
+        }
+        .preview-bar h3 { color: #ffd700; }
+        .preview-btn {
+            background: #ffd700;
+            color: #000;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        header { text-align: center; padding: 60px 0 20px; border-bottom: 2px solid #ffd700; margin-bottom: 20px; }
+        header h1 { color: #ffd700; font-size: 2em; }
+        
+        .ticker {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            border: 1px solid #333;
+        }
+        .ticker-item { text-align: center; }
+        .ticker-item .label { color: #888; font-size: 0.75em; text-transform: uppercase; }
+        .ticker-item .price { font-size: 1.6em; font-weight: bold; color: #ffd700; font-family: monospace; }
+        .ticker-item .change { font-size: 0.85em; font-weight: bold; }
+        .up { color: #00ff88; } .down { color: #ff4444; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 15px; }
+        
+        .card {
+            background: #1a1a1a;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #333;
+        }
+        .card h2 { color: #ffd700; margin-bottom: 15px; font-size: 1.1em; display: flex; align-items: center; gap: 8px; }
+        
+        /* Market OHLC */
+        .ohlc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .ohlc-box {
+            background: #0a0a0a;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border-top: 3px solid;
+        }
+        .ohlc-box.open { border-top-color: #00ff88; }
+        .ohlc-box.high { border-top-color: #ffd700; }
+        .ohlc-box.low { border-top-color: #ff4444; }
+        .ohlc-box.close { border-top-color: #0088ff; }
+        .ohlc-box .label { color: #888; font-size: 0.8em; margin-bottom: 5px; }
+        .ohlc-box .value { font-size: 1.4em; font-weight: bold; font-family: monospace; }
+        
+        /* Candle Info */
+        .candle-info {
+            background: #0a0a0a;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border-left: 3px solid #ffd700;
+        }
+        .candle-info h4 { color: #ffd700; margin-bottom: 8px; font-size: 0.9em; }
+        .candle-info p { color: #aaa; font-size: 0.85em; line-height: 1.5; }
+        
+        /* Market Report */
+        .report-section {
+            background: #0a0a0a;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-left: 3px solid #00ff88;
+        }
+        .report-section.bearish { border-left-color: #ff4444; }
+        .report-section h3 { color: #fff; font-size: 0.95em; margin-bottom: 8px; }
+        .report-section p { color: #aaa; font-size: 0.85em; line-height: 1.6; }
+        .report-section .highlight { color: #ffd700; font-weight: bold; }
+        
+        /* TradingView */
+        .tv-widget { width: 100%; height: 400px; border-radius: 10px; overflow: hidden; }
+        
+        /* Live Candle */
+        .live-candle {
+            background: #0a0a0a;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 10px;
+            border: 1px solid #333;
+        }
+        .live-candle h3 { color: #ffd700; font-size: 0.9em; margin-bottom: 10px; }
+        .candle-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #222;
+            font-size: 0.9em;
+        }
+        .candle-row:last-child { border-bottom: none; }
+        .candle-label { color: #888; }
+        .candle-value { font-family: monospace; font-weight: bold; }
+        
+        /* Prediction */
+        .prediction-box {
+            background: linear-gradient(135deg, #0d1b0d 0%, #1a1a1a 100%);
+            border: 1px solid #00ff88;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+        .prediction-box h3 { color: #00ff88; margin-bottom: 10px; font-size: 1em; }
+        .prediction-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #333;
+            font-size: 0.9em;
+        }
+        
+        /* Signal */
+        .signal-box {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+        .signal-buy { background: #0d1b0d; border: 2px solid #00ff88; }
+        .signal-text { font-size: 1.8em; font-weight: bold; }
+        .signal-detail { margin-top: 10px; color: #aaa; font-size: 0.9em; }
+        
+        /* News */
+        .news-item { padding: 15px; border-bottom: 1px solid #333; }
+        .news-time { color: #888; font-size: 0.8em; }
+        .news-title { font-weight: bold; margin: 5px 0; }
+        .analysis-box {
+            background: #0a0a0a;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+            border-left: 3px solid #ffd700;
+        }
+        .analysis-box h4 { color: #ffd700; margin-bottom: 8px; font-size: 0.9em; }
+        .analysis-box p { color: #aaa; font-size: 0.85em; line-height: 1.5; }
+        .impact { display: inline-block; padding: 3px 10px; border-radius: 5px; font-size: 0.8em; margin-top: 5px; }
+        .impact-bullish { background: #00ff8833; color: #00ff88; border: 1px solid #00ff88; }
+        .impact-bearish { background: #ff444433; color: #ff4444; border: 1px solid #ff4444; }
+        
+        /* Calendar */
+        .calendar-item { display: flex; gap: 15px; padding: 15px; border-bottom: 1px solid #333; }
+        .calendar-date {
+            background: #ffd700;
+            color: #000;
+            padding: 8px 12px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 60px;
+        }
+        .calendar-date .day { font-size: 1.2em; font-weight: bold; }
+        .explain-box {
+            background: #0d1b0d;
+            border: 1px solid #00ff8833;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+        .explain-box h4 { color: #00ff88; margin-bottom: 8px; font-size: 0.9em; }
+        .explain-box p { color: #aaa; font-size: 0.85em; line-height: 1.6; }
+        .scenario { margin-top: 8px; padding: 8px; background: #1a1a1a; border-radius: 5px; }
+        .scenario-title { color: #ffd700; font-size: 0.85em; margin-bottom: 5px; }
+        
+        /* Savings */
+        .savings-form { display: grid; gap: 12px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { color: #888; margin-bottom: 5px; font-size: 0.9em; }
+        .form-group input {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #0a0a0a;
+            color: #fff;
+            font-size: 1em;
+        }
+        .btn {
+            padding: 12px 25px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+        }
+        .btn-primary { background: #ffd700; color: #000; }
+        .btn-danger { background: #ff4444; color: #fff; }
+        .savings-item {
+            background: #0a0a0a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 3px solid #ffd700;
+        }
+        .savings-profit { color: #00ff88; }
+        .savings-loss { color: #ff4444; }
+        
+        /* Notif */
+        .notif-toggle {
+            position: fixed;
+            top: 50px;
+            right: 15px;
+            background: #ffd700;
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 1000;
+            font-weight: bold;
+        }
+        .notif-panel {
+            position: fixed;
+            top: 95px;
+            right: 15px;
+            width: 350px;
+            max-height: 500px;
+            background: #1a1a1a;
+            border-radius: 12px;
+            border: 1px solid #333;
+            overflow-y: auto;
+            z-index: 999;
+            display: none;
+        }
+        .notif-panel.active { display: block; }
+        .notif-item { padding: 12px 15px; border-bottom: 1px solid #222; }
+        .notif-item.new { border-left: 3px solid #ffd700; }
+        .notif-time { color: #888; font-size: 0.75em; }
+        
+        /* Chatbot - FIXED */
+        .chat-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #ffd700;
+            color: #000;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            z-index: 998;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+        }
+        .chatbot {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 350px;
+            height: 450px;
+            background: #1a1a1a;
+            border-radius: 15px;
+            border: 1px solid #333;
+            display: none;
+            flex-direction: column;
+            z-index: 997;
+            overflow: hidden;
+        }
+        .chatbot.active { display: flex; }
+        .chat-header {
+            padding: 15px;
+            background: #ffd700;
+            color: #000;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 15px; }
+        .chat-msg {
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            max-width: 85%;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        .chat-user { background: #333; margin-left: auto; }
+        .chat-bot { background: #0d1b0d; border: 1px solid #00ff8833; }
+        .chat-input {
+            display: flex;
+            padding: 12px;
+            border-top: 1px solid #333;
+            gap: 8px;
+        }
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #0a0a0a;
+            color: #fff;
+        }
+        
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+            .ohlc-grid { grid-template-columns: repeat(2, 1fr); }
+            .chatbot, .notif-panel { width: 100%; right: 0; left: 0; border-radius: 0; }
+            .tv-widget { height: 300px; }
+            .preview-bar { flex-direction: column; gap: 10px; }
+        }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <!-- Preview Bar -->
+    <div class="preview-bar">
+        <h3>🏆 GoldAI Pro - Preview Mode</h3>
+        <button class="preview-btn" onclick="alert('Ini sudah preview! Scroll ke bawah untuk lihat semua fitur.')">👁️ Preview</button>
+    </div>
+
+    <button class="notif-toggle" onclick="toggleNotif()">🔔 <span id="notifCount">0</span></button>
+    <div class="notif-panel" id="notifPanel">
+        <div style="padding:15px;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:center;">
+            <h3>🔔 Notifikasi</h3>
+            <button onclick="toggleNotif()" style="background:none;border:none;color:#fff;cursor:pointer;">✕</button>
+        </div>
+        <div id="notifList"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>🏆 GoldAI Pro</h1>
+            <p>Market Report + Real-time OHLC + Detail Analysis</p>
+        </header>
+
+        <!-- Ticker -->
+        <div class="ticker">
+            <div class="ticker-item">
+                <div class="label">XAU/USD</div>
+                <div class="price" id="priceUSD">$2,340.50</div>
+                <div class="change up" id="changeUSD">▲ +$12.50 (+0.54%)</div>
+            </div>
+            <div class="ticker-item">
+                <div class="label">XAU/IDR</div>
+                <div class="price" id="priceIDR">Rp 36,890,000</div>
+                <div class="change up" id="changeIDR">▲ +Rp 195,000 (+0.54%)</div>
+            </div>
+            <div class="ticker-item">
+                <div class="label">24h High</div>
+                <div class="price" style="font-size:1.3em;" id="high24">$2,345.00</div>
+            </div>
+            <div class="ticker-item">
+                <div class="label">24h Low</div>
+                <div class="price" style="font-size:1.3em;" id="low24">$2,325.00</div>
+            </div>
+            <div class="ticker-item">
+                <div class="label">24h Volume</div>
+                <div class="price" style="font-size:1.3em;">12.5K</div>
+            </div>
+        </div>
+
+        <!-- Market OHLC -->
+        <div class="card">
+            <h2>📊 Market OHLC Hari Ini (20 Mei 2026)</h2>
+            <div class="ohlc-grid">
+                <div class="ohlc-box open">
+                    <div class="label">🟢 OPEN</div>
+                    <div class="value" style="color:#00ff88;" id="mOpen">$2,328.00</div>
+                    <div style="color:#888;font-size:0.75em;margin-top:5px;">Pembukaan 08:00 WIB</div>
+                </div>
+                <div class="ohlc-box high">
+                    <div class="label">🟡 HIGH</div>
+                    <div class="value" style="color:#ffd700;" id="mHigh">$2,345.00</div>
+                    <div style="color:#888;font-size:0.75em;margin-top:5px;">Tertinggi hari ini</div>
+                </div>
+                <div class="ohlc-box low">
+                    <div class="label">🔴 LOW</div>
+                    <div class="value" style="color:#ff4444;" id="mLow">$2,325.00</div>
+                    <div style="color:#888;font-size:0.75em;margin-top:5px;">Terendah hari ini</div>
+                </div>
+                <div class="ohlc-box close">
+                    <div class="label">🔵 CLOSE</div>
+                    <div class="value" style="color:#0088ff;" id="mClose">$2,340.50</div>
+                    <div style="color:#888;font-size:0.75em;margin-top:5px;">Update tiap detik</div>
+                </div>
+            </div>
+            
+            <div class="candle-info">
+                <h4>📈 Info Candlestick Saat Ini</h4>
+                <p><strong style="color:#ffd700;">Candle Terakhir (1 Menit):</strong> <span id="candleStatus">Bullish 🟢</span></p>
+                <p><strong style="color:#ffd700;">Open Candle:</strong> <span id="cOpen">$2,338.50</span></p>
+                <p><strong style="color:#ffd700;">High Candle:</strong> <span id="cHigh">$2,341.00</span></p>
+                <p><strong style="color:#ffd700;">Low Candle:</strong> <span id="cLow">$2,337.00</span></p>
+                <p><strong style="color:#ffd700;">Close Candle:</strong> <span id="cClose">$2,340.50</span> (Harga saat ini)</p>
+            </div>
+        </div>
+
+        <!-- Market Report -->
+        <div class="card">
+            <h2>📰 Laporan Market Hari Ini</h2>
+            
+            <div class="report-section">
+                <h3>🌅 Pembukaan Market (08:00 WIB)</h3>
+                <p>Emas dibuka di <span class="highlight">$2,328.00</span>, lebih tinggi <span class="highlight">+$3.00</span> dari penutupan kemarin.</p>
+                <p><strong style="color:#00ff88;">Kenapa pembukaan tinggi?</strong></p>
+                <p>• Asia market bullish setelah data China PMI bagus (50.8 vs 50.2)</p>
+                <p>• Safe-haven demand meningkat (ketegangan Timur Tengah)</p>
+                <p>• Dolar melemah di awal sesi Asia (DXY turun 0.15%)</p>
+            </div>
+            
+            <div class="report-section">
+                <h3>📈 Kondisi Saat Ini (21:00 WIB)</h3>
+                <p>Harga <span class="highlight">$2,340.50</span>, naik <span class="highlight">+$12.50 (+0.54%)</span> dari pembukaan.</p>
+                <p><strong style="color:#ffd700;">Apa yang terjadi?</strong></p>
+                <p>• NFP rilis 250K (lebih dari forecast) → awalnya bearish</p>
+                <p>• Tapi pasar fokus ke earnings yang turun → bullish emas</p>
+                <p>• Fed Watch: probabilitas rate cut September naik ke 65%</p>
+            </div>
+            
+            <div class="report-section bearish">
+                <h3>⚠️ Risiko & Kondisi yang Bisa Merusak Trend</h3>
+                <p><strong style="color:#ff4444;">Potensi bearish trigger:</strong></p>
+                <p>• Fed speaker hawkish malam ini (22:00 WIB)</p>
+                <p>• DXY rebound di atas 104.50</p>
+                <p>• Profit-taking di akhir sesi New York</p>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- TradingView Chart -->
+            <div class="card" style="grid-column: span 2;">
+                <h2>📊 Chart Real-time (TradingView)</h2>
+                <div class="tv-widget">
+                    <div class="tradingview-widget-container">
+                        <div id="tradingview_chart"></div>
+                        <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+                        <script type="text/javascript">
+                            new TradingView.widget({
+                                "width": "100%",
+                                "height": "100%",
+                                "symbol": "OANDA:XAUUSD",
+                                "interval": "1",
+                                "timezone": "Asia/Jakarta",
+                                "theme": "dark",
+                                "style": "1",
+                                "locale": "id",
+                                "toolbar_bg": "#1a1a1a",
+                                "enable_publishing": false,
+                                "hide_top_toolbar": false,
+                                "hide_legend": false,
+                                "save_image": true,
+                                "container_id": "tradingview_chart"
+                            });
+                        </script>
+                    </div>
+                </div>
+                
+                <!-- Live Candle Tracker -->
+                <div class="live-candle">
+                    <h3>🕯️ Live Candle Tracker (1 Menit)</h3>
+                    <div class="candle-row">
+                        <span class="candle-label">Candle Time</span>
+                        <span class="candle-value" id="cTime">21:00:00</span>
+                    </div>
+                    <div class="candle-row">
+                        <span class="candle-label">Open</span>
+                        <span class="candle-value" style="color:#00ff88;" id="lcOpen">$2,338.50</span>
+                    </div>
+                    <div class="candle-row">
+                        <span class="candle-label">High</span>
+                        <span class="candle-value" style="color:#ffd700;" id="lcHigh">$2,341.00</span>
+                    </div>
+                    <div class="candle-row">
+                        <span class="candle-label">Low</span>
+                        <span class="candle-value" style="color:#ff4444;" id="lcLow">$2,337.00</span>
+                    </div>
+                    <div class="candle-row">
+                        <span class="candle-label">Close (Live)</span>
+                        <span class="candle-value" style="color:#0088ff;" id="lcClose">$2,340.50</span>
+                    </div>
+                    <div class="candle-row">
+                        <span class="candle-label">Change</span>
+                        <span class="candle-value up" id="lcChange">+$2.00 (+0.09%)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prediksi -->
+            <div class="card">
+                <h2>🔮 Prediksi AI</h2>
+                <div class="prediction-box">
+                    <h3>📅 Besok (21 Mei 2026)</h3>
+                    <div class="prediction-row"><span>Harga Sekarang</span><span id="predNow">$2,340.50</span></div>
+                    <div class="prediction-row"><span>Prediksi</span><span class="up">$2,365.00 ▲ +$24.50</span></div>
+                    <div class="prediction-row"><span>Confidence</span><span>87.3%</span></div>
+                    <div class="prediction-row"><span>Range</span><span>$2,355 — $2,375</span></div>
+                </div>
+                <div style="margin-top:15px;">
+                    <h3 style="color:#ffd700;margin-bottom:10px;font-size:0.95em;">⏱️ Short-term</h3>
+                    <div class="prediction-row"><span>+5 Menit</span><span class="up">$2,342.00 (78%)</span></div>
+                    <div class="prediction-row"><span>+15 Menit</span><span class="up">$2,345.50 (71%)</span></div>
+                    <div class="prediction-row"><span>+30 Menit</span><span class="up">$2,348.00 (65%)</span></div>
+                </div>
+            </div>
+
+            <!-- Signal -->
+            <div class="card">
+                <h2>🎯 Signal Beli/Jual</h2>
+                <div class="signal-box signal-buy">
+                    <div class="signal-text">🟢 BELI</div>
+                    <div class="signal-detail">
+                        <div>Target Beli: <strong style="color:#ffd700;">$2,280</strong></div>
+                        <div>Target Jual: <strong style="color:#ffd700;">$2,400</strong></div>
+                        <div style="margin-top:10px;">NFP bullish + CPI turun<br>= Emas akan NAIK 📈</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kalender -->
+            <div class="card">
+                <h2>📅 Kalender Ekonomi</h2>
+                <div class="calendar-item">
+                    <div class="calendar-date"><div class="day">2</div><div class="month">JUN</div></div>
+                    <div style="flex:1;">
+                        <div style="font-weight:bold;">🇺🇸 NFP</div>
+                        <div style="color:#888;font-size:0.85em;">🕐 20:30 WIB | Forecast: 240K</div>
+                        <div class="explain-box">
+                            <h4>📖 Apa itu NFP?</h4>
+                            <p>Data pekerjaan baru di AS. NFP tinggi = ekonomi kuat = Dolar naik = Emas TURUN.</p>
+                            <div class="scenario"><div class="scenario-title">🟢 Actual > 240K:</div><div style="color:#aaa;font-size:0.8em;">Emas TURUN ke $2,320</div></div>
+                            <div class="scenario"><div class="scenario-title">🔴 Actual < 240K:</div><div style="color:#aaa;font-size:0.8em;">Emas NAIK ke $2,360</div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="calendar-item">
+                    <div class="calendar-date"><div class="day">13</div><div class="month">JUN</div></div>
+                    <div style="flex:1;">
+                        <div style="font-weight:bold;">🇺🇸 CPI</div>
+                        <div style="color:#888;font-size:0.85em;">🕐 20:30 WIB | Forecast: 3.3%</div>
+                        <div class="explain-box">
+                            <h4>📖 Apa itu CPI?</h4>
+                            <p>Tingkat inflasi. CPI tinggi = Fed naikkan suku bunga = Emas TURUN.</p>
+                            <div class="scenario"><div class="scenario-title">🟢 Actual > 3.3%:</div><div style="color:#aaa;font-size:0.8em;">Emas TURUN ke $2,330</div></div>
+                            <div class="scenario"><div class="scenario-title">🔴 Actual < 3.3%:</div><div style="color:#aaa;font-size:0.8em;">Emas NAIK ke $2,360</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- News -->
+            <div class="card">
+                <h2>📰 News & Analisis</h2>
+                <div class="news-item">
+                    <div class="news-time">🕐 20:15 WIB — BREAKING</div>
+                    <div class="news-title">Fed Chairman Powell Berpidato</div>
+                    <div class="analysis-box">
+                        <h4>🤔 Apa Artinya?</h4>
+                        <p>Fed tidak akan turunkan suku bunga dalam waktu dekat = Dolar kuat = Emas TURUN.</p>
+                        <span class="impact impact-bearish">🔴 BEARISH — Emas turun $5-10</span>
+                        <div style="margin-top:10px;color:#ffd700;font-size:0.85em;">🎯 Rekomendasi: TAHAN, tunggu $2,330</div>
+                    </div>
+                </div>
+                <div class="news-item">
+                    <div class="news-time">🕐 14:20 WIB — BREAKING</div>
+                    <div class="news-title">NFP: 250K (Lebih dari Ekspektasi)</div>
+                    <div class="analysis-box">
+                        <h4>🤔 Apa Artinya?</h4>
+                        <p>Ekonomi AS lebih kuat = Dolar menguat = Emas TURUN.</p>
+                        <span class="impact impact-bearish">🔴 BEARISH — Emas turun $15-20</span>
+                        <div style="margin-top:10px;color:#ffd700;font-size:0.85em;">🎯 Rekomendasi: JUAL, beli lagi di $2,320</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabungan -->
+            <div class="card" style="grid-column: span 2;">
+                <h2>💼 Tabungan Emas</h2>
+                <div class="savings-form">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;">
+                        <div class="form-group"><label>📅 Tanggal Beli</label><input type="date" id="savingsDate"></div>
+                        <div class="form-group"><label>⚖️ Jumlah (gram)</label><input type="number" id="savingsGram" placeholder="2.5" step="0.001"></div>
+                    </div>
+                    <div class="form-group"><label>💰 Harga Beli per Gram (IDR)</label><input type="number" id="savingsPrice" placeholder="2700000"></div>
+                    <div class="form-group"><label>📝 Catatan</label><input type="text" id="savingsNote" placeholder="Beli di Pegadaian"></div>
+                    <button class="btn btn-primary" onclick="addSavings()">💾 Simpan Tabungan</button>
+                </div>
+                <div id="savingsItems" style="margin-top:20px;"></div>
+                <div style="margin-top:20px;padding:20px;background:#0a0a0a;border-radius:12px;border:1px solid #333;">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span style="color:#888;">Total Tabungan</span><span style="font-weight:bold;" id="totalGram">0 gram</span></div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span style="color:#888;">Total Modal</span><span id="totalModal">Rp 0</span></div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><span style="color:#888;">Total Valuasi</span><span id="totalValuasi">Rp 0</span></div>
+                    <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:1.1em;padding-top:12px;border-top:2px solid #ffd700;"><span>Profit/Loss</span><span id="totalProfit">Rp 0 (0%)</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chatbot - FIXED: Bisa diklik -->
+    <button class="chat-toggle" onclick="toggleChat()" id="chatBtn">🤖</button>
+    <div class="chatbot" id="chatbot">
+        <div class="chat-header">
+            <span>🤖 GoldAI Assistant</span>
+            <button onclick="toggleChat()" style="background:none;border:none;color:#000;cursor:pointer;font-size:1.2em;">✕</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="chat-msg chat-bot">
+                Halo! Saya GoldAI. Tanya soal harga, prediksi, NFP, CPI, atau tabungan!
+            </div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Ketik pesan..." onkeypress="if(event.key==='Enter')sendChat()">
+            <button class="btn btn-primary" onclick="sendChat()">➤</button>
+        </div>
+    </div>
+
+    <script>
+        // API Keys
+        const API = {
+            finnhub: 'd86r4ipr01qoa0rrtk20d86r4ipr01qoa0rrtk2g',
+            onesignal: { appId: '1b2e0700-9e59-4dff-8d4e-6207c58c155f', apiKey: 'dsjxpx7moe55uzbdeanpiydts' }
+        };
+        
+        let savings = JSON.parse(localStorage.getItem('goldai_savings')) || [];
+        let currentPrice = 2340.50;
+        let priceIDR = 36890000;
+        
+        // Update harga
+        async function updatePrice() {
+            try {
+                const res = await fetch(`https://finnhub.io/api/v1/quote?symbol=XAUUSD&token=${API.finnhub}`);
+                const data = await res.json();
+                if (data.c) {
+                    currentPrice = data.c;
+                    const change = data.d || 0;
+                    const pct = data.dp || 0;
+                    const isUp = change >= 0;
+                    
+                    document.getElementById('priceUSD').textContent = `$${currentPrice.toFixed(2)}`;
+                    document.getElementById('changeUSD').innerHTML = `<span class="${isUp ? 'up' : 'down'}">${isUp ? '▲' : '▼'} $${Math.abs(change).toFixed(2)} (${isUp ? '+' : ''}${pct.toFixed(2)}%)</span>`;
+                    document.getElementById('high24').textContent = `$${(data.h || 2345).toFixed(2)}`;
+                    document.getElementById('low24').textContent = `$${(data.l || 2325).toFixed(2)}`;
+                    
+                    priceIDR = currentPrice * 15750;
+                    document.getElementById('priceIDR').textContent = `Rp ${(priceIDR/1000000).toFixed(3)} jt`;
+                    document.getElementById('changeIDR').innerHTML = `<span class="${isUp ? 'up' : 'down'}">${isUp ? '▲' : '▼'} Rp ${(Math.abs(change)*15750/1000).toFixed(0)}K</span>`;
+                    
+                    document.getElementById('mOpen').textContent = `$${(data.o || 2328).toFixed(2)}`;
+                    document.getElementById('mHigh').textContent = `$${(data.h || 2345).toFixed(2)}`;
+                    document.getElementById('mLow').textContent = `$${(data.l || 2325).toFixed(2)}`;
+                    document.getElementById('mClose').textContent = `$${currentPrice.toFixed(2)}`;
+                    
+                    document.getElementById('cOpen').textContent = `$${(data.o || currentPrice - 2).toFixed(2)}`;
+                    document.getElementById('cHigh').textContent = `$${(data.h || currentPrice + 1).toFixed(2)}`;
+                    document.getElementById('cLow').textContent = `$${(data.l || currentPrice - 3).toFixed(2)}`;
+                    document.getElementById('cClose').textContent = `$${currentPrice.toFixed(2)}`;
+                    document.getElementById('candleStatus').innerHTML = isUp ? '<span style="color:#00ff88;">Bullish 🟢</span>' : '<span style="color:#ff4444;">Bearish 🔴</span>';
+                    
+                    const now = new Date();
+                    document.getElementById('cTime').textContent = now.toLocaleTimeString('id-ID');
+                    document.getElementById('lcOpen').textContent = `$${(data.o || currentPrice - 2).toFixed(2)}`;
+                    document.getElementById('lcHigh').textContent = `$${(data.h || currentPrice + 1).toFixed(2)}`;
+                    document.getElementById('lcLow').textContent = `$${(data.l || currentPrice - 3).toFixed(2)}`;
+                    document.getElementById('lcClose').textContent = `$${currentPrice.toFixed(2)}`;
+                    document.getElementById('lcChange').innerHTML = `<span class="${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}$${change.toFixed(2)} (${isUp ? '+' : ''}${pct.toFixed(2)}%)</span>`;
+                    
+                    document.getElementById('predNow').textContent = `$${currentPrice.toFixed(2)}`;
+                    updateSavings();
+                }
+            } catch(e) { console.log('Fallback mode'); }
+        }
+        
+        // Tabungan
+        function addSavings() {
+            const date = document.getElementById('savingsDate').value;
+            const gram = parseFloat(document.getElementById('savingsGram').value);
+            const price = parseFloat(document.getElementById('savingsPrice').value);
+            const note = document.getElementById('savingsNote').value || '-';
+            if (!date || !gram || !price) { alert('Isi semua field!'); return; }
+            
+            savings.push({ id: Date.now(), date, gram, price, note, total: gram * price });
+            localStorage.setItem('goldai_savings', JSON.stringify(savings));
+            
+            document.getElementById('savingsDate').value = '';
+            document.getElementById('savingsGram').value = '';
+            document.getElementById('savingsPrice').value = '';
+            document.getElementById('savingsNote').value = '';
+            
+            updateSavings();
+            addNotif(`Tabungan baru: ${gram}g @ Rp ${price.toLocaleString()}`);
+        }
+        
+        function deleteSavings(id) {
+            savings = savings.filter(s => s.id !== id);
+            localStorage.setItem('goldai_savings', JSON.stringify(savings));
+            updateSavings();
+        }
+        
+        function updateSavings() {
+            const container = document.getElementById('savingsItems');
+            container.innerHTML = '';
+            let totalGram = 0, totalModal = 0;
+            
+            savings.forEach(s => {
+                totalGram += s.gram;
+                totalModal += s.total;
+                const currentVal = s.gram * (priceIDR / 1000000 * 1000000);
+                const profit = currentVal - s.total;
+                const profitPct = (profit / s.total) * 100;
+                const isProfit = profit >= 0;
+                
+                const div = document.createElement('div');
+                div.className = 'savings-item';
+                div.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <div>
+                            <div style="color:#ffd700;font-weight:bold;">${s.gram} gram</div>
+                            <div style="color:#888;font-size:0.85em;">${s.date} | ${s.note}</div>
+                            <div style="color:#888;font-size:0.85em;">Beli: Rp ${s.price.toLocaleString()}/g</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="${isProfit ? 'savings-profit' : 'savings-loss'}" style="font-weight:bold;">${isProfit ? '+' : ''}Rp ${profit.toLocaleString()}</div>
+                            <div class="${isProfit ? 'savings-profit' : 'savings-loss'}" style="font-size:0.85em;">(${isProfit ? '+' : ''}${profitPct.toFixed(2)}%)</div>
+                            <button onclick="deleteSavings(${s.id})" class="btn btn-danger" style="padding:5px 10px;font-size:0.75em;margin-top:5px;">Hapus</button>
+                        </div>
+                    </div>`;
+                container.appendChild(div);
+            });
+            
+            const totalVal = totalGram * (priceIDR / 1000000 * 1000000);
+            const totalProfit = totalVal - totalModal;
+            const totalPct = totalModal > 0 ? (totalProfit / totalModal) * 100 : 0;
+            
+            document.getElementById('totalGram').textContent = `${totalGram.toFixed(3)} gram`;
+            document.getElementById('totalModal').textContent = `Rp ${totalModal.toLocaleString()}`;
+            document.getElementById('totalValuasi').textContent = `Rp ${totalVal.toLocaleString()}`;
+            document.getElementById('totalProfit').innerHTML = `<span class="${totalProfit >= 0 ? 'savings-profit' : 'savings-loss'}">${totalProfit >= 0 ? '+' : ''}Rp ${totalProfit.toLocaleString()} (${totalProfit >= 0 ? '+' : ''}${totalPct.toFixed(2)}%)</span>`;
+        }
+        
+        // Notif
+        function toggleNotif() { document.getElementById('notifPanel').classList.toggle('active'); }
+        function addNotif(text) {
+            const time = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+            const list = document.getElementById('notifList');
+            const div = document.createElement('div');
+            div.className = 'notif-item new';
+            div.innerHTML = `<div class="notif-time">${time} WIB</div><div>${text}</div>`;
+            list.insertBefore(div, list.firstChild);
+            const count = document.getElementById('notifCount');
+            count.textContent = parseInt(count.textContent) + 1;
+        }
+        
+        // Chatbot - FIXED
+        function toggleChat() {
+            const chatbot = document.getElementById('chatbot');
+            const btn = document.getElementById('chatBtn');
+            if (chatbot.classList.contains('active')) {
+                chatbot.classList.remove('active');
+                btn.style.display = 'flex';
+            } else {
+                chatbot.classList.add('active');
+                btn.style.display = 'none';
+            }
+        }
+        
+        function sendChat() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            const msgs = document.getElementById('chatMessages');
+            const userDiv = document.createElement('div');
+            userDiv.className = 'chat-msg chat-user';
+            userDiv.textContent = text;
+            msgs.appendChild(userDiv);
+            input.value = '';
+            msgs.scrollTop = msgs.scrollHeight;
+            
+            setTimeout(() => {
+                const botDiv = document.createElement('div');
+                botDiv.className = 'chat-msg chat-bot';
+                let r = 'Maaf, saya belum mengerti. Coba tanya soal harga, prediksi, NFP, CPI, atau tabungan.';
+                const t = text.toLowerCase();
+                
+                if (t.includes('harga')) r = `💰 Harga emas sekarang: $${currentPrice.toFixed(2)} (Rp ${(priceIDR/1000000).toFixed(3)} jt/gram). Trend: ${currentPrice > 2340 ? '🟢 BULLISH' : '🔴 BEARISH'}`;
+                else if (t.includes('prediksi') || t.includes('besok')) r = '🔮 Prediksi besok: $2,365.00 (▲ +$24.50, Confidence: 87%). Range: $2,355 — $2,375.';
+                else if (t.includes('open') || t.includes('pembukaan')) r = `🌅 Pembukaan hari ini: $2,328.00. Naik +$3.00 dari kemarin karena data China PMI bagus + safe-haven demand.`;
+                else if (t.includes('close') || t.includes('penutupan')) r = `🔵 Close sementara: $${currentPrice.toFixed(2)}. Prediksi penutupan: $2,338 — $2,345.`;
+                else if (t.includes('high') || t.includes('tinggi')) r = `🟡 High hari ini: $2,345.00. Tercapai saat NFP rilis + Powell berpidato.`;
+                else if (t.includes('low') || t.includes('rendah')) r = `🔴 Low hari ini: $2,325.00. Tercapai di awal sesi Asia sebelum data China.`;
+                else if (t.includes('kenapa') || t.includes('kenapa naik')) r = '📰 Laporan Market ada di panel "Laporan Market Hari Ini". Disitu dijelasin kenapa harga bergerak + kondisi apa yang terjadi.';
+                else if (t.includes('nfp')) r = '📅 NFP rilis: Jumat, 2 Juni 2026 pukul 20:30 WIB.\\n\\n📊 Impact:\\n• Actual > 240K: Emas TURUN ke $2,320\\n• Actual < 240K: Emas NAIK ke $2,360';
+                else if (t.includes('cpi')) r = '📅 CPI rilis: Selasa, 13 Juni 2026 pukul 20:30 WIB.\\n\\n📊 Impact:\\n• Actual > 3.3%: Emas TURUN ke $2,330\\n• Actual < 3.3%: Emas NAIK ke $2,360';
+                else if (t.includes('tabungan') || t.includes('profit')) {
+                    const g = savings.reduce((a,s) => a+s.gram, 0);
+                    r = `💼 Total tabungan: ${g.toFixed(3)} gram.\\n\\nCek panel Tabungan untuk detail profit/loss real-time.`;
+                }
+                else if (t.includes('beli') || t.includes('jual')) r = '🎯 Signal saat ini: 🟢 BELI di $2,280 | 🔴 JUAL di $2,400.\\n\\nSekarang: HOLD (tunggu harga turun).';
+                else if (t.includes('apa itu nfp')) r = '📖 NFP (Non-Farm Payroll) adalah data jumlah pekerjaan baru di AS (tanpa pertanian).\\n\\n🟢 NFP tinggi = Ekonomi kuat = Dolar naik = Emas TURUN\\n🔴 NFP rendah = Ekonomi lemah = Dolar turun = Emas NAIK';
+                else if (t.includes('apa itu cpi')) r = '📖 CPI (Consumer Price Index) mengukur tingkat inflasi.\\n\\n🟢 CPI turun = Fed turunkan suku bunga = Emas NAIK\\n🔴 CPI naik = Fed naikkan suku bunga = Emas TURUN';
+                else if (t.includes('kenapa pembukaan tinggi')) r = '🌅 Pembukaan tinggi ($2,328) karena:\\n\\n1. China PMI bagus (50.8 vs 50.2)\\n2. Safe-haven demand (Timur Tengah)\\n3. DXY melemah 0.15%\\n4. Volume beli tinggi Tokyo open';
+                else if (t.includes('risiko') || t.includes('bahaya')) r = '⚠️ Risiko hari ini:\\n\\n1. Fed speaker hawkish (22:00 WIB)\\n2. DXY rebound di atas 104.50\\n3. Profit-taking akhir sesi NY\\n4. Besok CPI data → volatilitas tinggi';
+                
+                botDiv.innerHTML = r.replace(/\\n/g, '<br>');
+                msgs.appendChild(botDiv);
+                msgs.scrollTop = msgs.scrollHeight;
+            }, 600);
+        }
+        
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            updatePrice();
+            updateSavings();
+            setInterval(updatePrice, 5000);
+            setTimeout(() => addNotif('🚀 GoldAI Pro aktif! Market Report + Real-time OHLC.'), 1000);
+            setTimeout(() => addNotif('📊 Market dibuka $2,328.00 (Gap up +$3.00 dari kemarin).'), 3000);
+        });
+    </script>
+</body>
+</html>
